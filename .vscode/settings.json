@@ -3,6 +3,7 @@
   "editor.formatOnSave": false,
   "C_Cpp.default.cppStandard": "c++17",
   "cSpell.words": [
+    "adyacencia",
     "ANARC",
     "Codeforces",
     "Eratóstenes",
@@ -11,6 +12,7 @@
     "memoización",
     "memoizados",
     "POLYMUL",
+    "QTREE",
     "SPOJ",
     "subsecuencia",
     "Vanya"

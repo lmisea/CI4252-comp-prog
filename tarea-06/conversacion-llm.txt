@@ -1,0 +1,320 @@
+Tarea 6 — QTREE (SPOJ)
+Luis Isea — 19-10175
+Conversación independiente con ChatGPT — 13 de diciembre de 2026
+
+Nota de registro: el estudiante indicó que utilizó el prompt preparado en el chat anterior y que recibió una única respuesta. Se reproduce ese prompt y la copia textual de la respuesta que el estudiante proporcionó, sin añadir intercambios. No es una exportación nativa de ChatGPT: los elementos gráficos, interactivos y los adjuntos no se pueden reconstruir a partir del texto copiado. Los códigos de entrada y salida de la interacción están conservados en problema-01/main.cpp y problema-01-llm/main.cpp, respectivamente.
+
+==================== USUARIO ====================
+
+Hola, estoy realizando la última tarea de Programación Competitiva de Ingeniería de la Computación.
+
+El problema es QTREE de SPOJ: https://www.spoj.com/problems/QTREE/
+
+Mi primer enfoque consistió en utilizar BFS para guardar los padres, profundidades e identificadores de las aristas. Inicialmente recorría los ancestros directamente, pero obtuve Time Limit Exceeded. Posteriormente, con apoyo de un LLM, incorporé una descomposición por raíz cuadrada para saltar tramos completos del árbol y conseguí Accepted en 0.57 segundos y 1.6 MB de memoria.
+
+Te adjunto el main.cpp de esa solución.
+
+Como segunda parte de la tarea, el profesor solicita utilizar un LLM para encontrar un enfoque distinto al nuestro. Quiero que analices el problema y propongas una solución diferente, buscando maximizar la eficiencia tanto teórica como práctica.
+
+Explícame el nuevo algoritmo, por qué funciona, sus complejidades y las diferencias respecto a mi solución. Finalmente, genera un main.cpp completo en C++17, listo para compilar y enviar a SPOJ, con variables cortas en inglés y comentarios en español que ayuden a entender la estrategia.
+
+No necesito que modifiques otros archivos ni que generes nuevas pruebas. Ya tengo una estructura independiente con 15 tests locales para comparar ambas soluciones.
+
+Autor: Luis Isea | Carnet: 19-10175.
+
+[Archivo adjunto: solución aceptada por bloques; conservada en problema-01/main.cpp.]
+
+==================== CHATGPT ====================
+
+¡Hola, Luismi! Revisé tu `main.cpp` y, para esta segunda parte de la tarea de Programación Competitiva, te propongo una solución que mejora la complejidad temporal de tus consultas y actualizaciones, manteniendo un consumo de memoria lineal.
+
+En lugar de utilizar la implementación convencional de Heavy-Light Decomposition con Segment Tree, podemos ir un paso más allá y utilizar una variante optimizada.
+
+# **1. Nuevo enfoque: Heavy-Light Decomposition ponderada**
+
+Algoritmo propuesto
+
+# **Weighted Heavy-Light Decomposition**
+
+Descomposición en cadenas pesadas y ligeras con árboles binarios de máximos balanceados por peso.
+
+QUERY
+
+# **O(log n)**
+
+CHANGE
+
+# **O(log n)**
+
+Memoria
+
+# **O(n)**
+
+El problema [QTREE de SPOJ](https://www.spoj.com/problems/QTREE/?utm_source=chatgpt.com) presenta un árbol de hasta 10.000 nodos sobre el que debemos realizar dos operaciones:
+
+- `QUERY a b`: obtener el mayor peso de las aristas del camino entre los nodos `a` y `b`.
+- `CHANGE i c`: modificar el peso de la arista número `i` al valor `c`.
+
+La característica que podemos aprovechar es que los pesos cambian, pero la estructura del árbol permanece fija.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://www.spoj.com\&sz=32)
+
+Problem QTREE+1
+
+
+
+La técnica convencional de Heavy-Light Decomposition permite resolver consultas en \\(O(\log^2 n)\\) y actualizaciones en \\(O(\log n)\\). Sin embargo, utilizando árboles binarios balanceados según el tamaño de las subramas, podemos reducir también las consultas a \\(O(\log n)\\) en el peor caso.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://cp-algorithms.com\&sz=32)
+
+Algorithms for Competitive Programming+2
+
+
+
+# **2. Análisis de tu solución original**
+
+Tu implementación utiliza BFS (Breadth-First Search o búsqueda en anchura) para identificar el padre, la profundidad y la arista correspondiente a cada nodo.
+
+Posteriormente, el método `blocks()` establece un tamaño aproximado de bloque de \\(\sqrt n\\), selecciona nodos marcados y almacena en `mx` el máximo peso existente desde cada nodo hasta su ancestro marcado más cercano.&#x20;
+
+main(9).cpp
+
+
+
+De esta manera:
+
+- Las consultas saltan bloques completos y recorren individualmente el último tramo.
+- Las actualizaciones modifican el peso y, cuando corresponde, recalculan los máximos de los descendientes afectados mediante `refresh()`.
+
+Esto explica por qué conseguiste superar el Time Limit Exceeded de tu primer enfoque. No obstante, todavía existe trabajo proporcional al tamaño de los bloques, tanto al consultar como al actualizar.&#x20;
+
+main(9).cpp
+
+
+
+Tu resultado de **0.57 segundos y 1.6 MB**, según el envío que reportas, será la referencia experimental para comparar la nueva implementación.
+
+# **3. ¿Cómo funciona el nuevo algoritmo?**
+
+## **Paso 1. Descomponer el árbol en cadenas pesadas**
+
+Para cada nodo calculamos el tamaño de su subárbol, incluyendo al propio nodo.
+
+El hijo que tenga el subárbol más grande se considera el **hijo pesado**. Las conexiones con los demás hijos se consideran aristas ligeras.
+
+Arista pesada
+
+Arista ligera
+
+Cadenas principales: 1–2–5–9 y 3–7. Los demás nodos forman cadenas individuales.
+
+La propiedad fundamental es que, al descender por una arista ligera, el tamaño del subárbol se reduce al menos a la mitad.
+
+Por lo tanto, cualquier camino entre dos nodos atraviesa como máximo \\(O(\log n)\\) cadenas.
+
+A diferencia de tu implementación, aquí no necesitamos establecer un tamaño arbitrario de bloque mediante la raíz cuadrada.
+
+## **Paso 2. Representar las aristas mediante nodos**
+
+Como QTREE trabaja con pesos de aristas y no de vértices, almacenamos en cada nodo el costo de la arista que lo conecta con su padre.
+
+La raíz almacena menos infinito porque no tiene una arista entrante.
+
+También guardamos qué nodo hijo corresponde a cada identificador de arista. Así, cuando recibimos un `CHANGE`, podemos localizar directamente el valor que debemos modificar.
+
+## **Paso 3. Construir árboles binarios balanceados por peso**
+
+Aquí se encuentra la principal optimización respecto a Heavy-Light Decomposition convencional.
+
+Asignamos a cada nodo un peso estructural:
+
+\\[ w(v)=sz(v)-sz(heavy(v)) \\]
+
+Donde:
+
+- \\(sz(v)\\) es el tamaño del subárbol del nodo.
+- \\(heavy(v)\\) es su hijo pesado.
+- \\(w(v)\\) representa al propio nodo y los tamaños de todas sus ramas ligeras.
+
+Este peso estructural es independiente del costo de las aristas.
+
+Para cada cadena construimos un árbol binario utilizando la **mediana ponderada**: seleccionamos como raíz una posición que deje, como máximo, la mitad del peso estructural a cada lado.
+
+El nodo de peso 8 se selecciona como mediana. Cada lado tiene un peso total de 3.
+
+Cada nodo del árbol binario almacena su costo y el máximo costo de su subárbol binario. Esto permite consultar tramos completos sin recorrer todas sus aristas.
+
+## **Paso 4. Procesar QUERY**
+
+Cuando queremos consultar el camino entre dos nodos:
+
+1. Comparamos las profundidades de los inicios de sus cadenas.
+2. Consultamos el máximo del tramo correspondiente a la cadena más profunda.
+3. Saltamos al padre del inicio de esa cadena.
+4. Repetimos hasta que ambos nodos pertenezcan a la misma cadena.
+5. Consultamos el último intervalo y devolvemos el máximo encontrado.
+
+El algoritmo encuentra implícitamente el LCA (Lowest Common Ancestor o ancestro común más bajo), sin necesitar una estructura adicional para calcularlo.
+
+Es importante excluir el costo de la arista entrante del LCA, porque dicha arista no pertenece al camino consultado.
+
+## **Paso 5. Procesar CHANGE**
+
+Utilizamos el identificador de la arista para localizar su nodo correspondiente y actualizar su costo.
+
+Después, recalculamos los máximos únicamente de sus ancestros en el árbol binario auxiliar.
+
+A diferencia de tu método `refresh()`, no necesitamos recorrer los descendientes afectados.
+
+Además, incorporé una optimización: si durante la actualización el máximo de un subárbol no cambia, detenemos inmediatamente la propagación, puesto que sus ancestros tampoco cambiarán.
+
+# **4. ¿Por qué funciona?**
+
+La solución se fundamenta en tres propiedades:
+
+- **Camino único:** al tratarse de un árbol, existe exactamente un camino entre cualquier par de nodos.
+- **Descomposición:** podemos dividir ese camino en intervalos de cadenas sin omitir ni repetir aristas.
+- **Agregación:** el máximo de todo el camino equivale al máximo de los máximos de cada intervalo.
+
+Matemáticamente, si dividimos un camino \\(P\\) en intervalos \\(P_1,\ldots,P_k\\):
+
+\\[ \max(P)=\max\_{1\leq i\leq k}\left(\max(P_i)\right) \\]
+
+Las actualizaciones mantienen correctos los máximos almacenados en los árboles binarios, garantizando que las consultas posteriores utilicen siempre los costos actuales.
+
+### **¿Por qué QUERY es O(log n) y no O(log² n)?**
+
+En Heavy-Light Decomposition convencional, tenemos hasta \\(O(\log n)\\) cadenas y cada consulta sobre una cadena puede tomar \\(O(\log n)\\).
+
+En nuestra variante, gracias al balanceo ponderado, consultar un prefijo que termina en el nodo \\(v\\), perteneciente a una cadena de inicio \\(h\\), cuesta:
+
+\\[ O\left(1+\log\frac{sz(h)}{w(v)}\right) \\]
+
+Cuando saltamos entre cadenas, el peso estructural del nodo al que llegamos incluye el tamaño de la subrama ligera de la que venimos.
+
+Esto permite que los cocientes de tamaños se cancelen al sumar los logaritmos de las consultas sucesivas, formando una suma telescópica acotada por \\(O(\log n)\\).
+
+El último intervalo interno también cuesta \\(O(\log n)\\). Por consiguiente, toda la consulta tiene complejidad logarítmica en el peor caso, no solamente amortizada.
+
+# **5. Comparación de complejidades**
+
+| Operación        | Tu solución      | HLD convencional  | HLD ponderada propuesta |
+| ---------------- | ---------------- | ----------------- | ----------------------- |
+| Preprocesamiento | \\(O(n)\\)       | \\(O(n)\\)        | \\(O(n\log n)\\)\*      |
+| QUERY            | \\(O(\sqrt n)\\) | \\(O(\log^2 n)\\) | \\(O(\log n)\\)         |
+| CHANGE           | \\(O(\sqrt n)\\) | \\(O(\log n)\\)   | \\(O(\log n)\\)         |
+| Memoria          | \\(O(n)\\)       | \\(O(n)\\)        | \\(O(n)\\)              |
+
+\\\* Cota superior del preprocesamiento de la implementación entregada, que utiliza búsqueda binaria para encontrar las medianas ponderadas.
+
+### **Comparación del crecimiento teórico**
+
+Funciones de complejidad según el número de nodos
+
+Número de nodos
+
+## **10.000**
+
+Recorrido directo
+
+10.000
+
+n
+
+Descomposición por raíz cuadrada
+
+100
+
+√n
+
+HLD convencional (QUERY)
+
+176,6
+
+log² n
+
+HLD ponderada
+
+13,3
+
+log n
+
+Escala visual logarítmica. Estos valores representan funciones de crecimiento, no cantidades exactas de instrucciones ni tiempos medidos.
+
+Si tenemos \\(q\\) consultas y \\(c\\) actualizaciones, las complejidades totales son:
+
+**Tu solución:**
+
+\\[ O(n+(q+c)\sqrt n) \\]
+
+**Nueva solución:**
+
+\\[ O(n\log n+(q+c)\log n) \\]
+
+La nueva implementación realiza un preprocesamiento potencialmente más costoso a cambio de reducir el trabajo requerido por las operaciones posteriores.
+
+# **6. Diferencias principales respecto a tu solución**
+
+| Característica      | Tu solución                        | Nueva solución                 |
+| ------------------- | ---------------------------------- | ------------------------------ |
+| Recorrido inicial   | BFS                                | DFS iterativo                  |
+| División del árbol  | Bloques de raíz cuadrada           | Cadenas pesadas y ligeras      |
+| Máximos almacenados | Desde cada nodo hasta su marca     | Subárboles binarios auxiliares |
+| Actualización       | Recalcular descendientes afectados | Actualizar ancestros binarios  |
+| Último tramo        | Recorrido nodo por nodo            | Consulta de intervalo          |
+| Balanceo            | Tamaño aproximado de bloque        | Mediana ponderada              |
+| Consultas           | Raíz cuadrada                      | Logarítmicas                   |
+
+### **Optimizaciones prácticas incorporadas**
+
+- Entrada y salida rápida mediante `ios::sync_with_stdio(false)`.
+- DFS iterativo para evitar desbordamientos de pila en árboles muy profundos.
+- Árboles binarios almacenados en vectores contiguos.
+- Liberación de la lista de adyacencia después del preprocesamiento.
+- Terminación anticipada de actualizaciones.
+- Acceso directo a las aristas por su identificador.
+- Ausencia de rotaciones dinámicas, a diferencia de un Link-Cut Tree.
+
+También consideré Link-Cut Tree, que ofrece operaciones en \\(O(\log n)\\) amortizado. Sin embargo, como QTREE no modifica la topología del árbol, la variante ponderada de HLD permite alcanzar una complejidad logarítmica en el peor caso sin necesitar una estructura dinámica tan compleja.
+
+# **7. Archivo main.cpp**
+
+### **main.cpp**
+
+C++17 · Weighted Heavy-Light Decomposition · 6 KBLuis Isea | Carnet: 19-10175
+
+Compilado
+
+&#x20;Descargar main.cpp
+
+El archivo contiene la implementación completa, variables cortas en inglés, comentarios explicativos en español y tu identificación como autor.
+
+Verifiqué que compila correctamente y sin advertencias utilizando:
+
+```
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic main.cpp -o main
+```
+
+**Estado de la entrega:**
+
+- ✓ Implementación completa.
+- ✓ Compatible con C++17.
+- ✓ Compilación exitosa.
+- ✓ Archivo original intacto.
+- ✓ No se generaron pruebas adicionales.
+- ○ Pendiente de ejecutar tus 15 tests locales.
+- ○ Pendiente de veredicto en SPOJ.
+
+No he ejecutado pruebas ni enviado la solución a SPOJ, por lo que todavía no puedo garantizar que supere tus 0.57 segundos o reduzca los 1.6 MB de memoria. La mejora demostrada hasta ahora es algorítmica.
+
+# **8. Conclusión**
+
+Considero que esta alternativa es especialmente interesante para tu última tarea porque no se limita a sustituir la descomposición por raíz cuadrada por Heavy-Light Decomposition convencional, sino que incorpora una optimización adicional que mejora incluso la complejidad de esta última.
+
+Pasamos de operaciones en \\(O(\sqrt n)\\) a operaciones en \\(O(\log n)\\)**&#x20;en el peor caso**, conservando memoria lineal.
+
+Ahora podrás comparar experimentalmente ambas soluciones con tus 15 tests y determinar si la mejora teórica también se traduce en una mejora práctica en SPOJ.
+
+[Archivo de código entregado: problema-01-llm/main.cpp.]
+
+Enlace de la conversación: https://chatgpt.com/share/6b1eeee4-65c0-83e8-8e3c-54d05c65f383
